@@ -14,6 +14,7 @@ public class CameraController : MonoBehaviour
 
     private void Update()
     {
+        Debug.Log("calling CameraController::Update");
         Vector3 move = Vector3.zero;
         float speed = navigationSpeed * Time.deltaTime * 9.1f;
         if (Input.GetKey(KeyCode.W))
