@@ -232,23 +232,25 @@ public abstract class BaseRigidbody : MonoBehaviour
             if (normalVel > 0) continue; // Already separating
             
             // Calculate impulse
-            Vector3 rCrossN = Vector3.Cross(r, contact.normal);
             Matrix3x3 I_inv = GetWorldInertiaInverse();
-            Vector3 angularFactor = I_inv * rCrossN;
-            float denominator = 1f / mass + Vector3.Dot(Vector3.Cross(angularFactor, r), contact.normal);
+            Matrix3x3 I_inv_other = contact.otherBody.GetWorldInertiaInverse();
             
-            if (contact.otherBody != null)
+            float denominator = 0f;
+            if(contact.otherBody == null)
+            {   
+                Vector3 rCrossN = Vector3.Cross(r, contact.normal);
+                Vector3 angularFactor = I_inv * rCrossN;
+                denominator = 1f / mass + Vector3.Dot(Vector3.Cross(angularFactor, r), contact.normal);
+            }
+            else
             {
                 Vector3 r_other = contact.position - contact.otherBody.position;
                 Vector3 rCrossN_other = Vector3.Cross(r_other, contact.normal);
-                Matrix3x3 I_inv_other = contact.otherBody.GetWorldInertiaInverse();
                 Vector3 angularFactor_other = I_inv_other * rCrossN_other;
-                denominator += 1f / contact.otherBody.mass + 
-                              Vector3.Dot(Vector3.Cross(angularFactor_other, r_other), contact.normal);
+                denominator += 1f / contact.otherBody.mass + Vector3.Dot(Vector3.Cross(angularFactor_other, r_other), contact.normal);
             }
             
-            float effectiveRestitution = contact.otherBody != null ? 
-                (restitution + contact.otherBody.restitution) * 0.5f : restitution;
+            float effectiveRestitution = contact.otherBody != null ? (restitution + contact.otherBody.restitution) * 0.5f : restitution;
             
             float j = -(1f + effectiveRestitution) * normalVel / denominator;
             Vector3 impulse = j * contact.normal;
@@ -261,8 +263,7 @@ public abstract class BaseRigidbody : MonoBehaviour
             {
                 Vector3 r_other = contact.position - contact.otherBody.position;
                 contact.otherBody.linear_velocity -= impulse / contact.otherBody.mass;
-                contact.otherBody.angular_velocity -= contact.otherBody.GetWorldInertiaInverse() * 
-                                                      Vector3.Cross(r_other, impulse);
+                contact.otherBody.angular_velocity -= contact.otherBody.GetWorldInertiaInverse() * Vector3.Cross(r_other, impulse);
             }
             
             // Apply friction
