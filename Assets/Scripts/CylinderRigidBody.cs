@@ -8,9 +8,9 @@ public class CylinderRigidBody : BaseRigidbody
     private float h = 1.0f;
 
     protected override Matrix3x3 InertiaRefMatrix => new Matrix3x3(
-        new Vector3((3f * r * r + h * h)/12f, 0, 0),
-        new Vector3(0, (r * r)/ 12f, 0),
-        new Vector3(0, 0, ((3f * r * r + h * h)/ 12f))
+        new Vector3(mass * (3f * r * r + h * h)/12f, 0, 0),
+        new Vector3(0, mass * (r * r)/ 12f, 0),
+        new Vector3(0, 0, mass * (3f * r * r + h * h)/ 12f)
     );
 
     private Vector3[] _localVertices = new Vector3[]

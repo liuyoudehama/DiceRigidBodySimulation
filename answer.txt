@@ -1,0 +1,66 @@
+The first question is what is the resonable range of the params?
+
+- For Ks:
+I don't really know..
+
+- For Kd:
+I don't really know..
+
+- For Mu:
+In Physical world the range should be:
+Lower Bound (0.1): Below this simulates very slippery surfaces (ice, oil). Most real materials have μ > 0.1.
+Upper Bound (0.8): Above this simulates very high friction (rubber on rubber). Going higher can cause numerical issues with the tangent velocity calculation.
+
+
+Then, in the resonable range, how to tune it? We should know when the params going up and down, what happens:
+
+- for ks:
+Signs Ks is TOO SMALL:
+
+Objects penetrate deeply into the ground (visible sinking)
+Objects don't bounce back to a reasonable height
+Objects appear to lose energy too quickly
+Objects may pass through surfaces entirely
+
+Signs Ks is TOO LARGE:
+
+Objects vibrate/jitter rapidly when in contact with surfaces
+Objects bounce higher than expected
+Simulation becomes unstable (objects fly off screen)
+Visual "buzzing" or "chattering" at contact points
+
+- for Kd:
+Kd is TOO SMALL:
+
+Objects bounce too many times before settling
+Bounces don't decrease in height quickly enough
+Objects seem to have "infinite energy"
+Takes too long for simulation to reach rest state
+
+Kd is TOO LARGE:
+
+Objects stop bouncing immediately on first impact
+No visible bounce at all (like dropping clay)
+Objects appear "glued" to surfaces
+Motion looks unnaturally dead
+
+- for Mu, we can just look at the cylinder's wheeling phase to tune it.
+
+
+
+Tune Phase:
+
+1. tune ks to make sure there is no too much penetration, and not bounce very high. 
+2. then tune kd to make sure it slow down as expected. 
+3. Finally, tune the mu by looking at the cylinder's wheeling phase to tune it.
+
+
+My params:
+white dice:
+ks=500
+kd=8
+mu=0.8
+white cylinder:
+ks=15
+kd=0.25
+mu=0.83

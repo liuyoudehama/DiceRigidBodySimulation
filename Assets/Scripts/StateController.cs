@@ -38,7 +38,7 @@ public class StateController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKey(KeyCode.R))
+        if (Input.GetKeyDown(KeyCode.R))
         {
             ResetSimulation();
         }
