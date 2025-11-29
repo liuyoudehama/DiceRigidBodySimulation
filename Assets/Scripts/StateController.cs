@@ -67,13 +67,13 @@ public class StateController : MonoBehaviour
     {
         WhiteDie.ResetState();
         WhiteCylinder.ResetState();
-        YellowDie.position = WhiteDie.initialPosition + 2 * Vector3.right;
-        YellowDie.rotation = Quaternion.Euler(WhiteDie.initialRotation);
-        YellowDie.velocity = WhiteDie.initialVelocity;
+        YellowDie.position = WhiteDie.m_init_position + 2 * Vector3.right;
+        YellowDie.rotation = Quaternion.Euler(WhiteDie.m_init_rotation);
+        YellowDie.velocity = WhiteDie.m_init_velocity;
         YellowDie.angularVelocity = Vector3.zero;
-        YellowCylinder.position = WhiteCylinder.initialPosition + 2 * Vector3.right;
-        YellowCylinder.rotation = Quaternion.Euler(WhiteCylinder.initialRotation);
-        YellowCylinder.velocity = WhiteCylinder.initialVelocity;
+        YellowCylinder.position = WhiteCylinder.m_init_position + 2 * Vector3.right;
+        YellowCylinder.rotation = Quaternion.Euler(WhiteCylinder.m_init_rotation);
+        YellowCylinder.velocity = WhiteCylinder.m_init_velocity;
         YellowCylinder.angularVelocity = Vector3.zero;
         SaveState();
     }
@@ -128,14 +128,14 @@ public class StateController : MonoBehaviour
             WhiteCylinder = GameObject.Find("WhiteCylinder").GetComponent<CylinderRigidBody>();
             YellowDie = GameObject.Find("YellowDice").GetComponent<Rigidbody>();
             YellowCylinder = GameObject.Find("YellowCylinder").GetComponent<Rigidbody>();
-            WhiteDie.transform.position = WhiteDie.initialPosition;
-            WhiteDie.transform.rotation = Quaternion.Euler(WhiteDie.initialRotation);
-            WhiteCylinder.transform.position = WhiteCylinder.initialPosition;
-            WhiteCylinder.transform.rotation = Quaternion.Euler(WhiteCylinder.initialRotation);
-            YellowDie.transform.position = WhiteDie.initialPosition + 2 * Vector3.right;
-            YellowDie.transform.rotation = Quaternion.Euler(WhiteDie.initialRotation);
-            YellowCylinder.transform.position = WhiteCylinder.initialPosition + 3 * Vector3.right;
-            YellowCylinder.transform.rotation = Quaternion.Euler(WhiteCylinder.initialRotation);
+            WhiteDie.transform.position = WhiteDie.m_init_position;
+            WhiteDie.transform.rotation = Quaternion.Euler(WhiteDie.m_init_rotation);
+            WhiteCylinder.transform.position = WhiteCylinder.m_init_position;
+            WhiteCylinder.transform.rotation = Quaternion.Euler(WhiteCylinder.m_init_rotation);
+            YellowDie.transform.position = WhiteDie.m_init_position + 2 * Vector3.right;
+            YellowDie.transform.rotation = Quaternion.Euler(WhiteDie.m_init_rotation);
+            YellowCylinder.transform.position = WhiteCylinder.m_init_position + 3 * Vector3.right;
+            YellowCylinder.transform.rotation = Quaternion.Euler(WhiteCylinder.m_init_rotation);
         }
 #endif
     }
