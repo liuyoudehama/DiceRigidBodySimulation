@@ -36,6 +36,7 @@ public abstract class BaseRigidbody : MonoBehaviour
     public float mu;  // Coefficient of friction
     public float restitution = 0.5f;  // Coefficient of restitution (e), 0 = inelastic, 1 = elastic
     public float collisionThreshold = 0.02f;  // Distance threshold for collision detection
+    // Note: This Threshold must larger than g * frame_dt!!!
     public float minVelocityThreshold = 0.01f;  // Below this, treat as resting contact
     public float g = 9.81f;
 
@@ -125,8 +126,9 @@ public abstract class BaseRigidbody : MonoBehaviour
     {
         Debug.Log($"Integrating BodyName:{gameObject.name} at Position: {m_core_sim_state_position} with Velocity: {m_core_sim_state_linear_velocity_current}");
         // Step 2: Resolve collisions using impulses
-        ResolveCollisions();
-        
+        Debug.Log("11111111");
+        bool have_collision = ResolveCollisions();
+
         // Step 3: Update angular velocity considering gyroscopic effects
         if (useGyroscopicEffects && m_core_sim_state_angular_velocity_current.magnitude > 1e-6f)
         {
@@ -154,20 +156,24 @@ public abstract class BaseRigidbody : MonoBehaviour
         }
         
         // Step 5: Apply gravity AFTER collision resolution
-        Vector3 gravityAcceleration = new Vector3(0, -g, 0);
-        m_core_sim_state_linear_velocity_current += gravityAcceleration * deltaTime;
+        if(!have_collision || m_core_sim_state_linear_velocity_current.magnitude > minVelocityThreshold )
+        {
+            Vector3 gravityAcceleration = new Vector3(0, -g, 0);
+            m_core_sim_state_linear_velocity_current += gravityAcceleration * deltaTime;
 
-        Debug.Log($"Applied gravity to BodyName:{gameObject.name}, New Velocity: {m_core_sim_state_linear_velocity_current}");
-        Debug.Log($"BodyName:{gameObject.name} Position: {m_core_sim_state_position}, Velocity: {m_core_sim_state_linear_velocity_current}");
-
-
+            Debug.Log($"Applied gravity to BodyName:{gameObject.name}, New Velocity: {m_core_sim_state_linear_velocity_current}");
+            Debug.Log($"BodyName:{gameObject.name} Position: {m_core_sim_state_position}, Velocity: {m_core_sim_state_linear_velocity_current}");
+        }
         /*
             m_core_sim_state_linear_velocity_current updated, now update position
         */
-        m_core_sim_state_position += m_core_sim_state_linear_velocity_current * deltaTime;
+        if(m_core_sim_state_linear_velocity_current.magnitude > minVelocityThreshold)
+        {
+            m_core_sim_state_position += m_core_sim_state_linear_velocity_current * deltaTime;
+        }
     }
     
-    private void ResolveCollisions()
+    private bool ResolveCollisions()
     {
         List<CollisionVertex> contacts = GetAllContacts();
 
@@ -179,7 +185,7 @@ public abstract class BaseRigidbody : MonoBehaviour
         if (contacts.Count == 0)
         {
             Debug.Log($"No Collision on BodyName:{gameObject.name}");
-            return; // No collisions to resolve
+            return false; // No collisions to resolve
         }
 
         if(useContactReduction)
@@ -218,6 +224,8 @@ public abstract class BaseRigidbody : MonoBehaviour
             Debug.Log("position 7");
             applyFractionImpulseOnContactVertice(contact, vertice_force_arm_self_side, vertice_velocity_tangent, j_collision);
         }
+
+        return true;
     }
 
     private List<CollisionVertex> GetAllContacts()
