@@ -169,6 +169,7 @@ public abstract class BaseRigidbody : MonoBehaviour
         */
         if(m_core_sim_state_linear_velocity_current.magnitude > minVelocityThreshold)
         {
+            Debug.Log($"Updating Position of BodyName:{gameObject.name} from {m_core_sim_state_position} by Velocity: {m_core_sim_state_linear_velocity_current} over dt: {deltaTime}");
             m_core_sim_state_position += m_core_sim_state_linear_velocity_current * deltaTime;
         }
     }
@@ -274,6 +275,7 @@ public abstract class BaseRigidbody : MonoBehaviour
                 if (CheckVertexBodyCollision(worldVertex, otherBody, 
                     out Vector3 contactPos, out Vector3 contactNormal, out float contactDepth))
                 {
+                    Debug.Log($"Detected collision between BodyName:{gameObject.name} vertex and BodyName:{otherBody.gameObject.name}");
                     contacts.Add(new CollisionVertex(
                         contactPos,
                         contactNormal,
