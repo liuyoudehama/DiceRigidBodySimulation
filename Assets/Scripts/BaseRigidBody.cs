@@ -121,7 +121,7 @@ public abstract class BaseRigidbody : MonoBehaviour
     // Key Simulation Methods
     private void Integrate(float deltaTime)
     {
-        
+        Debug.Log($"Integrating BodyName:{gameObject.name} at Position: {m_core_sim_state_position} with Velocity: {m_core_sim_state_linear_velocity_current}");
         // Step 2: Resolve collisions using impulses
         ResolveCollisions();
         
@@ -193,7 +193,8 @@ public abstract class BaseRigidbody : MonoBehaviour
         }
 
         if(uniqueContacts.Count > 0)
-        {
+        {   
+            Debug.Log($"Collision Detected on BodyName:{gameObject.name}");
             Debug.Log($"BodyName:{gameObject.name} KineticEnergy before collision resolution: {GetKineticEnergy()}");
         }
         
@@ -201,21 +202,28 @@ public abstract class BaseRigidbody : MonoBehaviour
         {
             // Optional: Position correction (Baumgarte stabilization)
             // This is a numerical fix, not physics
+            Debug.Log("position 1");
             positionCorrection(usePositionCorrection, contact);
+            Debug.Log("position 2");
             
             // Apply collision impulse
             getSelfsideVerticeVelocityAndForceArm(contact, out Vector3 vertice_velocity_self_side, out Vector3 vertice_force_arm_self_side);
-            getOthersideVerticeVelocityAndForceArm(contact, out Vector3 vertice_velocity_other_side, out Vector3 vertice_force_arm_other_side);
-            getVerticeRelativeVelocities(contact, vertice_velocity_self_side, vertice_velocity_other_side, out Vector3 vertice_velocity_relative, out float vertice_relative_velocity_normal, out Vector3 vertice_velocity_tangent);
+            Debug.Log("position 3");
 
+            getOthersideVerticeVelocityAndForceArm(contact, out Vector3 vertice_velocity_other_side, out Vector3 vertice_force_arm_other_side);
+            Debug.Log("position 4");
+            
+            getVerticeRelativeVelocities(contact, vertice_velocity_self_side, vertice_velocity_other_side, out Vector3 vertice_velocity_relative, out float vertice_relative_velocity_normal, out Vector3 vertice_velocity_tangent);
+            Debug.Log("position 5");
             if (vertice_relative_velocity_normal > 0)
             {
                 Debug.Log($"Skipping separating contact for BodyName:{gameObject.name}, NormalVel: {vertice_relative_velocity_normal}, KineticEnergy: {GetKineticEnergy()}");
                 continue;
             }
-
+            Debug.Log("position 6");
             float j_collision = applyCollisionImpulseOnContactVertice(contact, vertice_force_arm_self_side, vertice_force_arm_other_side , vertice_relative_velocity_normal);
             // Apply friction impulse using Collision impulse magnitude
+            Debug.Log("position 7");
             applyFractionImpulseOnContactVertice(contact, vertice_force_arm_self_side, vertice_velocity_tangent, j_collision);
         }
     }
@@ -415,9 +423,11 @@ public abstract class BaseRigidbody : MonoBehaviour
         Vector3 r_cross_n_self = Vector3.Cross(vertice_force_arm_self_side, contact.CV_normal);
         Matrix3x3 I_inv_self = GetWorldInertiaInverse();
         float rotation_item_self = Vector3.Dot(Vector3.Cross(I_inv_self * r_cross_n_self, vertice_force_arm_self_side), contact.CV_normal);
-
+        Debug.Log("position 61");
+        
         // 2.mass_other
         float mass_other = contact.CV_other_collsion_rigidbody != null ? contact.CV_other_collsion_rigidbody.mass : float.PositiveInfinity;
+        Debug.Log("position 62");
 
         // 3.rotation term other side
         float rotation_item_other = 0f;
@@ -428,22 +438,26 @@ public abstract class BaseRigidbody : MonoBehaviour
             Vector3 angularFactor_other = I_inv_other * rCrossN_other;
             Vector3.Dot(Vector3.Cross(angularFactor_other, vertice_force_arm_other_side), contact.CV_normal);
         }
+        Debug.Log("position 63");
 
         // Normal impulse magnitude -> combine 1,2,3
-        float denominator = 1f / mass + 1f/mass_other + 1f / contact.CV_other_collsion_rigidbody.mass + rotation_item_self + rotation_item_other;
+        float denominator = 1f/mass + 1f/mass_other + rotation_item_self + rotation_item_other;
         float j = -(1f + restitution) * vertice_relative_velocity_normal / denominator;
+
+        Debug.Log("position 64");
         
         // post process impulse 
         float j_collision = Mathf.Max(j, 0f);
         Vector3 impulse = j_collision * contact.CV_normal;
 
-
+        Debug.Log("position 65");
 
         // Apply impulse to self side
         m_core_sim_state_linear_velocity_current += impulse / mass;
         m_core_sim_state_angular_velocity_current += I_inv_self * Vector3.Cross(vertice_force_arm_self_side, impulse);
         Debug.Log($"Applied normal impulse to BodyName:{gameObject.name}, Impulse: {impulse}, New Velocity: {m_core_sim_state_linear_velocity_current}");
         
+        Debug.Log("position 66");
 
         // Apply impulse to other side
         if (contact.CV_other_collsion_rigidbody != null)
