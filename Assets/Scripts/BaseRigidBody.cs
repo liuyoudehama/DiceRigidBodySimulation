@@ -42,7 +42,9 @@ public abstract class BaseRigidbody : MonoBehaviour
     // Part 4: Physical simulation toggles
     public bool usePositionCorrection = false;  // Toggle for Baumgarte stabilization
     public bool useGyroscopicEffects = false;  // Toggle for gyroscopic effects (can be unstable)
-    
+    public bool useContactReduction = false; // Toggle for contact point reduction
+
+
     // Part 5: Rigid body interaction controllers
     public StateController controller;
     public GameObject slopedPlane;
@@ -168,37 +170,27 @@ public abstract class BaseRigidbody : MonoBehaviour
     private void ResolveCollisions()
     {
         List<CollisionVertex> contacts = GetAllContacts();
-        
-        // Group contacts by similar positions to avoid double-counting
-        // If multiple contacts are very close, they might be from the same collision
-        List<CollisionVertex> uniqueContacts = new List<CollisionVertex>();
 
-        foreach (var contact in contacts)
-        {
-            bool isDuplicate = false;
-            foreach (var existing in uniqueContacts)
-            {
-                if ((contact.CV_position_world - existing.CV_position_world).magnitude < 0.05f &&
-                    contact.CV_other_collsion_rigidbody == existing.CV_other_collsion_rigidbody)
-                {
-                    isDuplicate = true;
-                    Debug.Log($"Skipping duplicate contact for BodyName:{gameObject.name} at Position: {contact.CV_position_world}");
-                    break;
-                }
-            }
-            if (!isDuplicate)
-            {
-                uniqueContacts.Add(contact);
-            }
-        }
-
-        if(uniqueContacts.Count > 0)
+        if(contacts.Count > 0)
         {   
             Debug.Log($"Collision Detected on BodyName:{gameObject.name}");
             Debug.Log($"BodyName:{gameObject.name} KineticEnergy before collision resolution: {GetKineticEnergy()}");
         }
-        
-        foreach (var contact in uniqueContacts)
+        if (contacts.Count == 0)
+        {
+            Debug.Log($"No Collision on BodyName:{gameObject.name}");
+            return; // No collisions to resolve
+        }
+
+        if(useContactReduction)
+        {
+            Debug.Log("using contact reduction");
+            CollisionVertex equivlent_contact = ReduceContacts(contacts);
+            contacts.Clear();
+            contacts.Add(equivlent_contact);
+        }
+
+        foreach (var contact in contacts)
         {
             // Optional: Position correction (Baumgarte stabilization)
             // This is a numerical fix, not physics
@@ -285,6 +277,45 @@ public abstract class BaseRigidbody : MonoBehaviour
         }
         
         return contacts;
+    }
+
+    // Reduce multiple contacts to equivalent contact point
+    private CollisionVertex ReduceContacts(List<CollisionVertex> contacts)
+    {
+        if (contacts.Count == 1)
+        {
+            return contacts[0];
+        }
+        
+        // Calculate average position (center of contact patch)
+        Vector3 avgPosition = Vector3.zero;
+        Vector3 avgNormal = Vector3.zero;
+        float avgDepth = 0f;
+        
+        foreach (var contact in contacts)
+        {
+            avgPosition += contact.CV_position_world;
+            avgNormal += contact.CV_normal;
+            avgDepth += contact.CV_penetration_depth;
+        }
+        
+        avgPosition /= contacts.Count;
+        avgNormal.Normalize();  // Average normal direction
+        avgDepth /= contacts.Count;
+        
+        // Check if all contacts are with the same other body
+        BaseRigidbody otherBody = contacts[0].CV_other_collsion_rigidbody;
+        for (int i = 1; i < contacts.Count; i++)
+        {
+            if (contacts[i].CV_other_collsion_rigidbody != otherBody)
+            {
+                // Mixed contacts - set to null (treat as static)
+                otherBody = null;
+                break;
+            }
+        }
+        
+        return new CollisionVertex(avgPosition, avgNormal, avgDepth, otherBody);
     }
 
     private List<BaseRigidbody> GetOtherRigidbodies()
@@ -394,7 +425,8 @@ public abstract class BaseRigidbody : MonoBehaviour
     void getSelfsideVerticeVelocityAndForceArm(CollisionVertex contact, out Vector3 vertice_velocity_self_side, out Vector3 vertice_force_arm_self_side)
     {
         vertice_force_arm_self_side = contact.CV_position_world - m_core_sim_state_position;
-        vertice_velocity_self_side = m_core_sim_state_linear_velocity_last + Vector3.Cross(m_core_sim_state_angular_velocity_last, vertice_force_arm_self_side);
+        // vertice_velocity_self_side = m_core_sim_state_linear_velocity_last + Vector3.Cross(m_core_sim_state_angular_velocity_last, vertice_force_arm_self_side);
+        vertice_velocity_self_side = m_core_sim_state_linear_velocity_current + Vector3.Cross(m_core_sim_state_angular_velocity_last, vertice_force_arm_self_side);
     }
 
     void getOthersideVerticeVelocityAndForceArm(CollisionVertex contact, out Vector3 vertice_velocity_other_side, out Vector3 vertice_force_arm_other_side)
@@ -406,7 +438,8 @@ public abstract class BaseRigidbody : MonoBehaviour
         {
             vertice_force_arm_other_side = contact.CV_position_world - contact.CV_other_collsion_rigidbody.m_core_sim_state_position;
             // velocity of the vertice on the contacting point of other body
-            vertice_velocity_other_side = contact.CV_other_collsion_rigidbody.m_core_sim_state_linear_velocity_last + Vector3.Cross(contact.CV_other_collsion_rigidbody.m_core_sim_state_angular_velocity_last, vertice_force_arm_other_side);
+            // vertice_velocity_other_side = contact.CV_other_collsion_rigidbody.m_core_sim_state_linear_velocity_last + Vector3.Cross(contact.CV_other_collsion_rigidbody.m_core_sim_state_angular_velocity_last, vertice_force_arm_other_side);
+            vertice_velocity_other_side = contact.CV_other_collsion_rigidbody.m_core_sim_state_linear_velocity_current + Vector3.Cross(contact.CV_other_collsion_rigidbody.m_core_sim_state_angular_velocity_last, vertice_force_arm_other_side);
         }
     }
 
@@ -443,7 +476,11 @@ public abstract class BaseRigidbody : MonoBehaviour
         // Normal impulse magnitude -> combine 1,2,3
         float denominator = 1f/mass + 1f/mass_other + rotation_item_self + rotation_item_other;
         float j = -(1f + restitution) * vertice_relative_velocity_normal / denominator;
-
+        Debug.Log($"Calculated normal impulse magnitude j: {j} for BodyName:{gameObject.name}");
+        Debug.Log($"denominator value is :{denominator} for BodyName:{gameObject.name}");
+        Debug.Log($"mass value is :{mass} for BodyName:{gameObject.name}");
+        Debug.Log($"rotation_item_self value is :{rotation_item_self} for BodyName:{gameObject.name}");
+        Debug.Log($"rotation_item_other value is :{rotation_item_other} for BodyName:{gameObject.name}");
         Debug.Log("position 64");
         
         // post process impulse 
@@ -454,6 +491,8 @@ public abstract class BaseRigidbody : MonoBehaviour
 
         // Apply impulse to self side
         m_core_sim_state_linear_velocity_current += impulse / mass;
+        Debug.Log($"Velocity change is :{impulse / mass} for BodyName:{gameObject.name}");
+
         m_core_sim_state_angular_velocity_current += I_inv_self * Vector3.Cross(vertice_force_arm_self_side, impulse);
         Debug.Log($"Applied normal impulse to BodyName:{gameObject.name}, Impulse: {impulse}, New Velocity: {m_core_sim_state_linear_velocity_current}");
         
