@@ -37,7 +37,7 @@ public abstract class BaseRigidbody : MonoBehaviour
     public float restitution = 0.5f;  // Coefficient of restitution (e), 0 = inelastic, 1 = elastic
     public float collisionThreshold = 0.02f;  // Distance threshold for collision detection
     // Note: This Threshold must larger than g * frame_dt!!!
-    public float minVelocityThreshold = 0.01f;  // Below this, treat as resting contact
+    public float minVelocityThreshold = 0.08f;  // Below this, treat as resting contact
     public float g = 9.81f;
 
     // Part 4: Physical simulation toggles
@@ -167,10 +167,16 @@ public abstract class BaseRigidbody : MonoBehaviour
         /*
             m_core_sim_state_linear_velocity_current updated, now update position
         */
+        Debug.Log($"minVelocityThreshold = {minVelocityThreshold}");
         if(m_core_sim_state_linear_velocity_current.magnitude > minVelocityThreshold)
         {
             Debug.Log($"Updating Position of BodyName:{gameObject.name} from {m_core_sim_state_position} by Velocity: {m_core_sim_state_linear_velocity_current} over dt: {deltaTime}");
             m_core_sim_state_position += m_core_sim_state_linear_velocity_current * deltaTime;
+        }
+        else
+        {
+            m_core_sim_state_linear_velocity_current = Vector3.zero;
+            Debug.Log($"BodyName:{gameObject.name} is resting. Setting Velocity to zero.");
         }
     }
     
